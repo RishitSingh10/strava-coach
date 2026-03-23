@@ -1,0 +1,623 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — StravaCoach{% endblock %}
+
+{% block head %}
+<style>
+  /* ── Dashboard layout ───────────────────────────────────────────── */
+  .dash { padding: 2rem 0 4rem; }
+
+  /* ── Page header ─────────────────────────────────────────────────── */
+  .dash-header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 1rem; flex-wrap: wrap;
+    margin-bottom: 2rem; padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .dash-greet {
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    letter-spacing: .03em; line-height: 1.1;
+  }
+  .dash-greet span { color: var(--orange); }
+  .dash-subtitle { font-size: .875rem; color: var(--text-muted); margin-top: .25rem; }
+  .athlete-avatar {
+    width: 52px; height: 52px; border-radius: 50%;
+    border: 2px solid var(--orange-md); object-fit: cover;
+    flex-shrink: 0;
+  }
+  .athlete-info { display: flex; align-items: center; gap: .85rem; }
+
+  /* ── Stat grid ───────────────────────────────────────────────────── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem; margin-bottom: 2rem;
+  }
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.4rem;
+    transition: border-color .2s, transform .2s;
+  }
+  .stat-card:hover { border-color: var(--border-hi); transform: translateY(-2px); }
+  .stat-label {
+    font-size: .72rem; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--text-muted); font-weight: 600; margin-bottom: .35rem;
+  }
+  .stat-value {
+    font-family: var(--font-display); font-size: 2rem;
+    letter-spacing: .02em; color: var(--text);
+  }
+  .stat-unit { font-size: .8rem; color: var(--text-muted); margin-left: .25rem; }
+  .stat-card.highlight .stat-value { color: var(--orange); }
+
+  /* ── Two-column below stat grid ────────────────────────────────── */
+  .dash-cols {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+    align-items: start;
+  }
+  @media (max-width: 900px) { .dash-cols { grid-template-columns: 1fr; } }
+
+  /* ── Sport breakdown chart ──────────────────────────────────────── */
+  .sport-bars { display: flex; flex-direction: column; gap: .65rem; margin-top: .25rem; }
+  .sport-row { display: flex; flex-direction: column; gap: .2rem; }
+  .sport-row-top {
+    display: flex; justify-content: space-between;
+    font-size: .8rem;
+  }
+  .sport-name { color: var(--text); font-weight: 500; }
+  .sport-count { color: var(--text-muted); }
+  .sport-bar-bg {
+    height: 8px; border-radius: 4px;
+    background: var(--border);
+  }
+  .sport-bar-fill {
+    height: 100%; border-radius: 4px;
+    background: linear-gradient(90deg, var(--orange), #ff9a5c);
+    transition: width .6s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ── Recent activities table ─────────────────────────────────────── */
+  .activities-table-wrap { overflow-x: auto; }
+  .activities-table {
+    width: 100%; border-collapse: collapse;
+    font-size: .82rem;
+  }
+  .activities-table th {
+    text-align: left; padding: .55rem .75rem;
+    font-size: .7rem; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--text-muted); border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .activities-table td {
+    padding: .65rem .75rem;
+    border-bottom: 1px solid rgba(34,34,46,.6);
+    vertical-align: middle;
+  }
+  .activities-table tr:hover td { background: var(--bg-hover); }
+  .activities-table tr:last-child td { border-bottom: none; }
+  .activity-type {
+    display: inline-flex; align-items: center; gap: .3rem;
+    font-size: .75rem; font-weight: 600; letter-spacing: .05em;
+    padding: .2rem .6rem; border-radius: 999px;
+    background: var(--orange-lo); color: var(--orange); text-transform: uppercase;
+  }
+  .activity-type.swim  { background: var(--cyan-lo); color: var(--cyan); }
+  .activity-type.ride  { background: rgba(34,197,94,.1); color: var(--green); }
+
+  /* ── Plan generator card ─────────────────────────────────────────── */
+  .plan-section { margin-top: .5rem; }
+
+  .plan-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+  @media (max-width: 600px) { .plan-form { grid-template-columns: 1fr; } }
+
+  .form-group { display: flex; flex-direction: column; gap: .4rem; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  .form-label {
+    font-size: .75rem; font-weight: 600; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--text-muted);
+  }
+  .form-input, .form-select {
+    background: var(--bg); border: 1px solid var(--border-hi);
+    color: var(--text); font-family: var(--font-body); font-size: .9rem;
+    padding: .6rem .85rem; border-radius: 8px;
+    outline: none; transition: border-color .18s;
+    -webkit-appearance: none; appearance: none;
+  }
+  .form-input:focus, .form-select:focus { border-color: var(--orange); }
+  .form-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237a7a9a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right .75rem center;
+    padding-right: 2.25rem;
+  }
+
+  .gen-btn {
+    width: 100%; padding: .85rem;
+    background: var(--orange); color: #fff;
+    border: none; border-radius: 10px;
+    font-family: var(--font-display); font-size: 1.15rem; letter-spacing: .05em;
+    cursor: pointer; transition: filter .18s, transform .18s;
+    display: flex; align-items: center; justify-content: center; gap: .5rem;
+  }
+  .gen-btn:hover:not(:disabled) { filter: brightness(1.12); transform: translateY(-1px); }
+  .gen-btn:disabled { opacity: .55; cursor: not-allowed; }
+
+  /* ── Plan output area ────────────────────────────────────────────── */
+  .plan-output-wrap {
+    margin-top: 2rem;
+  }
+  .plan-output-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: .75rem;
+  }
+  .plan-status {
+    display: flex; align-items: center; gap: .5rem;
+    font-size: .8rem; color: var(--text-muted);
+  }
+  .plan-status .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid var(--border-hi);
+    border-top-color: var(--orange);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .plan-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem;
+    min-height: 200px;
+    max-height: 680px;
+    overflow-y: auto;
+  }
+  /* Markdown styling inside plan box */
+  .plan-box h1, .plan-box h2 {
+    font-family: var(--font-display); letter-spacing: .03em;
+    color: var(--text); margin: 1.5rem 0 .6rem;
+    padding-bottom: .4rem; border-bottom: 1px solid var(--border);
+  }
+  .plan-box h1 { font-size: 1.8rem; }
+  .plan-box h2 { font-size: 1.35rem; color: var(--orange); }
+  .plan-box h3 { font-size: 1.05rem; font-weight: 700; margin: 1.1rem 0 .4rem; }
+  .plan-box p  { margin-bottom: .75rem; color: var(--text); line-height: 1.7; }
+  .plan-box ul, .plan-box ol {
+    margin: .5rem 0 .75rem 1.25rem; color: var(--text);
+  }
+  .plan-box li { margin-bottom: .3rem; line-height: 1.6; }
+  .plan-box strong { color: var(--orange); font-weight: 600; }
+  .plan-box em { color: var(--cyan); font-style: italic; }
+  .plan-box table {
+    width: 100%; border-collapse: collapse; margin: 1rem 0;
+    font-size: .85rem;
+  }
+  .plan-box th {
+    background: var(--bg-hover); padding: .55rem .75rem;
+    text-align: left; font-size: .72rem; letter-spacing: .07em;
+    text-transform: uppercase; color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .plan-box td {
+    padding: .6rem .75rem;
+    border-bottom: 1px solid rgba(34,34,46,.5);
+    vertical-align: top;
+  }
+  .plan-box tr:last-child td { border-bottom: none; }
+  .plan-box code {
+    background: var(--bg); border: 1px solid var(--border-hi);
+    padding: .1em .35em; border-radius: 4px;
+    font-size: .85em; color: var(--cyan);
+  }
+  .plan-box pre {
+    background: var(--bg); border: 1px solid var(--border);
+    padding: 1rem; border-radius: 8px; overflow-x: auto; margin: .75rem 0;
+  }
+  .plan-box blockquote {
+    border-left: 3px solid var(--orange);
+    padding: .5rem 1rem; margin: .75rem 0;
+    background: var(--orange-lo); border-radius: 0 6px 6px 0;
+    font-style: italic; color: var(--text-muted);
+  }
+
+  /* Cursor blink while streaming */
+  .cursor-blink::after {
+    content: '▌';
+    color: var(--orange); opacity: 1;
+    animation: blink .65s step-end infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* Copy button */
+  .copy-btn {
+    background: var(--bg-hover); border: 1px solid var(--border-hi);
+    color: var(--text-muted); font-size: .78rem; font-weight: 600;
+    padding: .35rem .8rem; border-radius: 6px; cursor: pointer;
+    transition: all .15s;
+  }
+  .copy-btn:hover { color: var(--text); border-color: var(--orange); }
+
+  /* Empty state */
+  .plan-empty {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; height: 200px; gap: .5rem;
+    color: var(--text-dim);
+  }
+  .plan-empty .icon { font-size: 2.5rem; }
+  .plan-empty p { font-size: .875rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dash">
+  <div class="container">
+
+    <!-- Page header -->
+    <div class="dash-header fade-up">
+      <div>
+        <h1 class="dash-greet">
+          WELCOME BACK,
+          <span>{{ athlete.get('firstname', 'ATHLETE').upper() }}</span>
+        </h1>
+        <p class="dash-subtitle">Here's your last 90 days of training data</p>
+      </div>
+      <div class="athlete-info">
+        {% if athlete.get('profile_medium') %}
+          <img src="{{ athlete.profile_medium }}" alt="{{ athlete.get('firstname','') }}" class="athlete-avatar" />
+        {% endif %}
+        <div style="text-align:right;">
+          <div style="font-weight:600;font-size:.9rem;">{{ athlete.get('firstname','') }} {{ athlete.get('lastname','') }}</div>
+          {% if athlete.get('city') %}
+            <div style="font-size:.8rem;color:var(--text-muted);">{{ athlete.city }}{% if athlete.get('country') %}, {{ athlete.country }}{% endif %}</div>
+          {% endif %}
+          <a href="{{ url_for('auth_logout') }}" class="btn btn-ghost btn-sm" style="margin-top:.25rem;padding:.2rem .6rem;font-size:.72rem;">Disconnect</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="stat-grid fade-up delay-1">
+      <div class="stat-card highlight">
+        <div class="stat-label">Total Activities</div>
+        <div class="stat-value">{{ stats.total_activities }}<span class="stat-unit">acts</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Distance</div>
+        <div class="stat-value">{{ stats.total_distance_km }}<span class="stat-unit">km</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Elevation</div>
+        <div class="stat-value">{{ stats.total_elevation_m }}<span class="stat-unit">m</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Training Hours</div>
+        <div class="stat-value">{{ stats.total_hours }}<span class="stat-unit">h</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Sports Logged</div>
+        <div class="stat-value">{{ stats.sport_counts | length }}<span class="stat-unit">types</span></div>
+      </div>
+    </div>
+
+    <!-- Two-column: activities table + sport breakdown -->
+    <div class="dash-cols fade-up delay-2">
+
+      <!-- Recent activities -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">RECENT ACTIVITIES</div>
+          <span style="font-size:.78rem;color:var(--text-muted);">Last 20 sessions</span>
+        </div>
+        <div class="activities-table-wrap">
+          <table class="activities-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Name</th>
+                <th>Type</th>
+                <th>Dist.</th>
+                <th>Time</th>
+                <th>Elev.</th>
+                <th>Avg HR</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for act in activities %}
+              {% set sport = (act.get('sport_type') or act.get('type', 'Other')) %}
+              {% set d_km = (act.get('distance', 0) / 1000) | round(2) %}
+              {% set t_s  = act.get('moving_time', 0) %}
+              {% set t_str = (t_s // 3600)|string + 'h ' + ((t_s % 3600) // 60)|string + 'm' if t_s >= 3600 else ((t_s // 60)|string + 'm') %}
+              {% set type_cls = 'swim' if 'Swim' in sport else ('ride' if 'Ride' in sport else '') %}
+              <tr>
+                <td style="color:var(--text-muted);">{{ act.start_date[:10] }}</td>
+                <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ act.get('name','—') }}</td>
+                <td><span class="activity-type {{ type_cls }}">{{ sport }}</span></td>
+                <td>{{ d_km }} km</td>
+                <td style="color:var(--text-muted);">{{ t_str }}</td>
+                <td style="color:var(--text-muted);">{{ act.get('total_elevation_gain', 0) | int }}m</td>
+                <td>
+                  {% if act.get('average_heartrate') %}
+                    <span style="color:var(--red);">❤ {{ act.average_heartrate | int }}</span>
+                  {% else %}
+                    <span style="color:var(--text-dim);">—</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:2rem;">No activities found in the last 90 days</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Sport breakdown -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">SPORT BREAKDOWN</div>
+        </div>
+        {% set max_count = stats.sport_counts.values() | max | default(1) %}
+        <div class="sport-bars">
+          {% for sport, count in stats.sport_counts.items() | sort(attribute='1', reverse=True) %}
+          <div class="sport-row">
+            <div class="sport-row-top">
+              <span class="sport-name">{{ sport }}</span>
+              <span class="sport-count">{{ count }} session{{ 's' if count != 1 }}</span>
+            </div>
+            <div class="sport-bar-bg">
+              <div class="sport-bar-fill" style="width: {{ (count / max_count * 100) | int }}%"></div>
+            </div>
+          </div>
+          {% else %}
+          <p style="color:var(--text-dim);font-size:.875rem;">No activity data</p>
+          {% endfor %}
+        </div>
+
+        <!-- Weekly load mini-chart -->
+        {% if stats.weekly_load %}
+        <div style="margin-top:1.5rem;">
+          <div class="card-title" style="font-size:.9rem;margin-bottom:.75rem;">WEEKLY LOAD (hours)</div>
+          <div style="display:flex;align-items:flex-end;gap:4px;height:60px;">
+            {% set max_h = (stats.weekly_load.values() | max / 3600) %}
+            {% for week, secs in stats.weekly_load.items() | sort %}
+            {% set h = secs / 3600 %}
+            {% set pct = (h / max_h * 100) | int if max_h > 0 else 0 %}
+            <div title="{{ week }}: {{ h | round(1) }}h"
+                 style="flex:1; height:{{ pct }}%; min-height:4px; border-radius:2px 2px 0 0;
+                        background: linear-gradient(to top, var(--orange), #ff9a5c);
+                        opacity: .8; transition: opacity .2s; cursor: default;"
+                 onmouseover="this.style.opacity=1"
+                 onmouseout="this.style.opacity=.8">
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- ── Training Plan Generator ─────────────────────────────────── -->
+    <div class="card plan-section fade-up delay-3">
+      <div class="card-header">
+        <div class="card-title">🤖 AI TRAINING PLAN — GLM-4.5</div>
+        <span style="font-size:.78rem;color:var(--text-muted);">Powered by Z.ai open-source model</span>
+      </div>
+
+      <form id="planForm" onsubmit="return false;">
+        <div class="plan-form">
+          <!-- Goal -->
+          <div class="form-group">
+            <label class="form-label" for="goal">Training Goal</label>
+            <input id="goal" class="form-input" type="text"
+                   placeholder="e.g. Run a sub-4h marathon, lose weight, triathlon…"
+                   value="Improve 5K race time" />
+          </div>
+
+          <!-- Focus sport -->
+          <div class="form-group">
+            <label class="form-label" for="sport">Primary Sport</label>
+            <select id="sport" class="form-select">
+              <option value="Running">Running</option>
+              <option value="Cycling">Cycling</option>
+              <option value="Swimming">Swimming</option>
+              <option value="Triathlon">Triathlon</option>
+              <option value="Trail Running">Trail Running</option>
+              <option value="Rowing">Rowing</option>
+              <option value="Cross-Training">Cross-Training</option>
+            </select>
+          </div>
+
+          <!-- Experience -->
+          <div class="form-group">
+            <label class="form-label" for="experience">Experience Level</label>
+            <select id="experience" class="form-select">
+              <option value="beginner">Beginner</option>
+              <option value="intermediate" selected>Intermediate</option>
+              <option value="advanced">Advanced</option>
+              <option value="elite">Elite / Competitive</option>
+            </select>
+          </div>
+
+          <!-- Weeks -->
+          <div class="form-group">
+            <label class="form-label" for="weeks">Plan Duration</label>
+            <select id="weeks" class="form-select">
+              <option value="4">4 weeks</option>
+              <option value="8" selected>8 weeks</option>
+              <option value="12">12 weeks</option>
+              <option value="16">16 weeks</option>
+              <option value="20">20 weeks</option>
+            </select>
+          </div>
+
+          <!-- Days/week -->
+          <div class="form-group">
+            <label class="form-label" for="days">Days per Week</label>
+            <select id="days" class="form-select">
+              <option value="3">3 days</option>
+              <option value="4" selected>4 days</option>
+              <option value="5">5 days</option>
+              <option value="6">6 days</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="gen-btn" id="genBtn" onclick="generatePlan()">
+          <span id="genBtnText">⚡ GENERATE MY TRAINING PLAN</span>
+        </button>
+      </form>
+
+      <!-- Output area -->
+      <div class="plan-output-wrap" id="planOutputWrap" style="display:none;">
+        <div class="plan-output-header">
+          <div class="plan-status" id="planStatus">
+            <div class="spinner" id="planSpinner"></div>
+            <span id="planStatusText">Generating your plan…</span>
+          </div>
+          <button class="copy-btn" id="copyBtn" onclick="copyPlan()" style="display:none;">📋 Copy Plan</button>
+        </div>
+        <div class="plan-box" id="planBox">
+          <div class="plan-empty" id="planEmpty">
+            <div class="icon">🏃</div>
+            <p>Your personalised training plan will appear here</p>
+          </div>
+          <div id="planContent" style="display:none;"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /container -->
+</div><!-- /dash -->
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // ── Globals ──────────────────────────────────────────────────────────
+  let rawMarkdown = '';
+  let isStreaming = false;
+
+  // ── Generate plan ────────────────────────────────────────────────────
+  async function generatePlan() {
+    if (isStreaming) return;
+
+    const goal        = document.getElementById('goal').value.trim() || 'general fitness improvement';
+    const sport       = document.getElementById('sport').value;
+    const experience  = document.getElementById('experience').value;
+    const weeks       = parseInt(document.getElementById('weeks').value);
+    const daysPerWeek = parseInt(document.getElementById('days').value);
+
+    // UI reset
+    rawMarkdown = '';
+    isStreaming = true;
+    const genBtn     = document.getElementById('genBtn');
+    const genBtnText = document.getElementById('genBtnText');
+    const outputWrap = document.getElementById('planOutputWrap');
+    const planContent= document.getElementById('planContent');
+    const planEmpty  = document.getElementById('planEmpty');
+    const planSpinner= document.getElementById('planSpinner');
+    const planStatus = document.getElementById('planStatusText');
+    const copyBtn    = document.getElementById('copyBtn');
+    const planBox    = document.getElementById('planBox');
+
+    genBtn.disabled   = true;
+    genBtnText.textContent = '⏳ Generating…';
+    outputWrap.style.display = 'block';
+    planEmpty.style.display  = 'none';
+    planContent.style.display= 'block';
+    planContent.innerHTML    = '<span class="cursor-blink"></span>';
+    copyBtn.style.display    = 'none';
+    planSpinner.style.display= 'inline-block';
+    planStatus.textContent   = 'GLM-4.5 is building your plan…';
+
+    // Scroll to output
+    setTimeout(() => outputWrap.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+
+    try {
+      const resp = await fetch('/api/generate-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ goal, focus_sport: sport, experience, weeks, days_per_week: daysPerWeek }),
+      });
+
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+      const reader  = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let   buf     = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+
+        // Parse SSE lines
+        const lines = buf.split('\n');
+        buf = lines.pop(); // hold incomplete line
+
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          const payload = line.slice(6).trim();
+          if (payload === '[DONE]') break;
+
+          try {
+            const data = JSON.parse(payload);
+            if (data.error) throw new Error(data.error);
+            if (data.text) {
+              rawMarkdown += data.text;
+              planContent.innerHTML = marked.parse(rawMarkdown) + '<span class="cursor-blink"></span>';
+              // auto-scroll
+              planBox.scrollTop = planBox.scrollHeight;
+            }
+          } catch (e) {
+            if (e.message !== 'SyntaxError') console.warn('SSE parse:', e);
+          }
+        }
+      }
+
+      // Final render — remove cursor
+      planContent.innerHTML = marked.parse(rawMarkdown);
+      planSpinner.style.display = 'none';
+      planStatus.textContent    = '✅ Plan ready!';
+      copyBtn.style.display     = 'inline-block';
+
+    } catch (err) {
+      planContent.innerHTML = `<p style="color:var(--red);">❌ Error: ${err.message}</p>
+        <p style="color:var(--text-muted);font-size:.85rem;margin-top:.5rem;">
+          Check that your Z.ai API key and Strava credentials are correctly set in your <code>.env</code> file.
+        </p>`;
+      planSpinner.style.display = 'none';
+      planStatus.textContent    = 'Error generating plan';
+    } finally {
+      isStreaming         = false;
+      genBtn.disabled     = false;
+      genBtnText.textContent = '⚡ GENERATE MY TRAINING PLAN';
+    }
+  }
+
+  // ── Copy to clipboard ────────────────────────────────────────────────
+  async function copyPlan() {
+    try {
+      await navigator.clipboard.writeText(rawMarkdown);
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '✅ Copied!';
+      setTimeout(() => { btn.textContent = '📋 Copy Plan'; }, 2000);
+    } catch { alert('Unable to copy — please select and copy manually.'); }
+  }
+
+  // ── Configure marked.js ──────────────────────────────────────────────
+  if (typeof marked !== 'undefined') {
+    marked.setOptions({ breaks: true, gfm: true });
+  }
+</script>
+{% endblock %}

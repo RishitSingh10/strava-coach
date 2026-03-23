@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+
+{% block title %}StravaCoach — AI-Powered Training Plans{% endblock %}
+
+{% block head %}
+<style>
+  /* ── Hero ──────────────────────────────────────────────────────────── */
+  .hero {
+    position: relative; overflow: hidden;
+    min-height: calc(100vh - 60px);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 4rem 1.5rem;
+  }
+
+  /* Animated grid background */
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, black 30%, transparent 100%);
+    opacity: .55;
+    animation: gridPulse 8s ease-in-out infinite;
+  }
+
+  @keyframes gridPulse {
+    0%,100% { opacity: .55; }
+    50%      { opacity: .75; }
+  }
+
+  /* Glowing orbs */
+  .hero-orb {
+    position: absolute; border-radius: 50%;
+    filter: blur(90px); opacity: .18; pointer-events: none;
+  }
+  .hero-orb-1 {
+    width: 600px; height: 600px;
+    background: var(--orange);
+    top: -200px; left: 50%; transform: translateX(-50%);
+    animation: orbFloat1 12s ease-in-out infinite;
+  }
+  .hero-orb-2 {
+    width: 400px; height: 400px;
+    background: var(--cyan);
+    bottom: -100px; right: 10%;
+    animation: orbFloat2 15s ease-in-out infinite;
+  }
+
+  @keyframes orbFloat1 {
+    0%,100% { transform: translateX(-50%) translateY(0); }
+    50%      { transform: translateX(-50%) translateY(-40px); }
+  }
+  @keyframes orbFloat2 {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(30px); }
+  }
+
+  .hero-inner { position: relative; z-index: 2; max-width: 760px; }
+
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: .5rem;
+    background: var(--orange-lo); border: 1px solid var(--orange-md);
+    color: var(--orange); font-size: .78rem; font-weight: 600;
+    letter-spacing: .1em; text-transform: uppercase;
+    padding: .35rem .9rem; border-radius: 999px; margin-bottom: 1.5rem;
+  }
+  .hero-eyebrow .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--orange);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: .4; transform: scale(.7); }
+  }
+
+  .hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(3.5rem, 8vw, 6.5rem);
+    line-height: 1; letter-spacing: .02em;
+    margin-bottom: 1.5rem;
+  }
+  .hero-title .line-orange { color: var(--orange); }
+  .hero-title .line-dim    { color: var(--text-dim); }
+
+  .hero-sub {
+    font-size: clamp(.95rem, 2vw, 1.15rem);
+    color: var(--text-muted); max-width: 520px;
+    margin: 0 auto 2.5rem;
+    line-height: 1.7;
+  }
+
+  .hero-cta { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+
+  /* ── Feature strip ───────────────────────────────────────────────── */
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .feature {
+    background: var(--bg);
+    padding: 2rem 1.75rem;
+    transition: background .2s;
+  }
+  .feature:hover { background: var(--bg-card); }
+  .feature-icon {
+    font-size: 1.75rem; margin-bottom: .75rem;
+  }
+  .feature-title {
+    font-family: var(--font-display); font-size: 1.05rem;
+    letter-spacing: .04em; margin-bottom: .4rem; color: var(--text);
+  }
+  .feature-desc { font-size: .875rem; color: var(--text-muted); line-height: 1.55; }
+
+  /* ── How it works ────────────────────────────────────────────────── */
+  .how-section { padding: 5rem 0; }
+  .section-label {
+    font-family: var(--font-display); font-size: .85rem; letter-spacing: .15em;
+    color: var(--orange); text-transform: uppercase; margin-bottom: .5rem;
+  }
+  .section-title {
+    font-family: var(--font-display); font-size: clamp(1.8rem, 4vw, 2.8rem);
+    letter-spacing: .03em; margin-bottom: 3rem;
+  }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2rem; }
+  .step { text-align: center; }
+  .step-num {
+    width: 52px; height: 52px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-size: 1.25rem;
+    color: var(--orange); border: 2px solid var(--orange-md);
+    background: var(--orange-lo); margin: 0 auto 1rem;
+  }
+  .step-title { font-weight: 600; margin-bottom: .35rem; }
+  .step-desc  { font-size: .875rem; color: var(--text-muted); }
+
+  /* ── Strava badge ─────────────────────────────────────────────────── */
+  .strava-badge {
+    display: flex; align-items: center; gap: .6rem;
+    font-size: .8rem; color: var(--text-muted);
+    padding: .6rem 1.1rem;
+    background: rgba(252,76,2,.08);
+    border: 1px solid rgba(252,76,2,.2);
+    border-radius: 999px;
+  }
+  .strava-badge svg { flex-shrink: 0; }
+
+  /* Error box on index */
+  .auth-error {
+    background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.3);
+    color: #fca5a5; font-size: .875rem;
+    padding: .75rem 1.25rem; border-radius: var(--radius);
+    margin-bottom: 1.25rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-orb hero-orb-1"></div>
+  <div class="hero-orb hero-orb-2"></div>
+
+  <div class="hero-inner fade-up">
+    <div class="hero-eyebrow">
+      <span class="dot"></span>
+      Powered by GLM-4.5 — Open-Source AI
+    </div>
+
+    {% if error %}
+    <div class="auth-error">⚠ {{ error }}</div>
+    {% endif %}
+
+    <h1 class="hero-title">
+      <span>TRAIN</span><br>
+      <span class="line-orange">SMARTER</span><br>
+      <span class="line-dim">NOT HARDER</span>
+    </h1>
+
+    <p class="hero-sub">
+      Connect your Strava account, and our AI coach analyses your recent
+      activities to craft a fully personalised, periodised training plan —
+      tailored to your actual fitness data.
+    </p>
+
+    <div class="hero-cta">
+      <a href="{{ url_for('auth_login') }}" class="btn btn-strava">
+        <!-- Strava "S" icon -->
+        <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+          <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.065m-7.008-5.599l2.836 5.598h4.172L10.463 0 4 13.828h4.172"/>
+        </svg>
+        Connect with Strava
+      </a>
+      <div class="strava-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="#FC4C02"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Read-only access · No posting
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Feature strip -->
+<div class="features">
+  <div class="feature fade-up delay-1">
+    <div class="feature-icon">📊</div>
+    <div class="feature-title">DATA-DRIVEN</div>
+    <div class="feature-desc">Analyses your last 90 days of Strava activities — distance, pace, heart rate, sport mix.</div>
+  </div>
+  <div class="feature fade-up delay-2">
+    <div class="feature-icon">🧠</div>
+    <div class="feature-title">GLM-4.5 AI</div>
+    <div class="feature-desc">Frontier open-source model ranked #2 globally — with deep reasoning for complex periodisation.</div>
+  </div>
+  <div class="feature fade-up delay-3">
+    <div class="feature-icon">📅</div>
+    <div class="feature-title">PERIODISED</div>
+    <div class="feature-desc">Proper mesocycle structure: base → build → peak → taper, with progressive overload.</div>
+  </div>
+  <div class="feature fade-up delay-4">
+    <div class="feature-icon">⚡</div>
+    <div class="feature-title">STREAMING</div>
+    <div class="feature-desc">Your plan streams in live — no waiting for a slow page load. Watch it build in real time.</div>
+  </div>
+</div>
+
+<!-- How it works -->
+<section class="how-section">
+  <div class="container">
+    <div class="section-label">Process</div>
+    <h2 class="section-title">HOW IT WORKS</h2>
+    <div class="steps">
+      <div class="step fade-up delay-1">
+        <div class="step-num">1</div>
+        <div class="step-title">Connect Strava</div>
+        <div class="step-desc">Authorise read-only access. We never post to your account.</div>
+      </div>
+      <div class="step fade-up delay-2">
+        <div class="step-num">2</div>
+        <div class="step-title">Review Your Data</div>
+        <div class="step-desc">See your recent activity stats and sport breakdown.</div>
+      </div>
+      <div class="step fade-up delay-3">
+        <div class="step-num">3</div>
+        <div class="step-title">Set Your Goal</div>
+        <div class="step-desc">Pick a goal, duration, and training frequency.</div>
+      </div>
+      <div class="step fade-up delay-4">
+        <div class="step-num">4</div>
+        <div class="step-title">Get Your Plan</div>
+        <div class="step-desc">GLM-4.5 streams your personalised training plan instantly.</div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

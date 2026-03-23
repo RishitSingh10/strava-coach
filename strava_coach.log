@@ -1,0 +1,87 @@
+2026-03-23 17:28:01 | INFO     | auth | <module>:89 | === StravaCoach starting up ===
+2026-03-23 17:28:01 | INFO     | auth | <module>:90 | STRAVA_CLIENT_ID     : 215385
+2026-03-23 17:28:01 | INFO     | auth | <module>:91 | STRAVA_CLIENT_SECRET : ***dc6e
+2026-03-23 17:28:01 | INFO     | auth | <module>:92 | STRAVA_REDIRECT_URI  : http://localhost:5000/auth/callback
+2026-03-23 17:28:01 | INFO     | auth | <module>:93 | ZAI_API_KEY          : ***Xrss
+2026-03-23 17:28:01 | INFO     | llm | <module>:94 | GLM model            : glm-4.5  |  base_url: https://api.z.ai/api/paas/v4/
+2026-03-23 17:28:04 | INFO     | llm | <module>:98 | OpenAI-compatible client initialised for Z.ai
+2026-03-23 17:28:04 | INFO     | routes | <module>:647 | Starting Flask dev server on http://localhost:5000
+2026-03-23 17:28:04 | WARNING  | werkzeug | _log:97 |  * Debugger is active!
+2026-03-23 17:28:04 | INFO     | werkzeug | _log:97 |  * Debugger PIN: 929-508-502
+2026-03-23 17:28:17 | DEBUG    | routes | log_request:619 | -> GET /dashboard  ip=127.0.0.1  content-type=None  size=None
+2026-03-23 17:28:17 | INFO     | routes | dashboard:308 | === Dashboard request ===
+2026-03-23 17:28:17 | DEBUG    | auth | maybe_refresh_token:169 | Access token still valid — expires in 20695 s
+2026-03-23 17:28:17 | DEBUG    | strava | dashboard:316 | Athlete loaded from session (id=143452343)
+2026-03-23 17:28:17 | INFO     | strava | dashboard:320 | Fetching activities since 2025-12-23 (last 90 days)...
+2026-03-23 17:28:17 | DEBUG    | strava | strava_get:115 | GET https://www.strava.com/api/v3/athlete/activities  params={'after': 1766471297, 'per_page': 60, 'page': 1}
+2026-03-23 17:28:19 | DEBUG    | strava | strava_get:124 | Response: HTTP 200  |  1996.4 ms  |  size=36470 bytes
+2026-03-23 17:28:19 | DEBUG    | strava | strava_get:134 | Rate limits — 15min: 2,4 used of 200,2000  |  daily: 2,4 used of 100,1000
+2026-03-23 17:28:19 | INFO     | strava | strava_get:143 |   OK /athlete/activities returned 23 items
+2026-03-23 17:28:19 | INFO     | strava | dashboard:327 | Fetched 23 activities for dashboard
+2026-03-23 17:28:19 | DEBUG    | routes | dashboard:329 | Computing dashboard statistics...
+2026-03-23 17:28:19 | INFO     | routes | dashboard:356 | Stats — activities=23  distance=215.7 km  elevation=1465 m  hours=16.1 h  weeks=11
+2026-03-23 17:28:19 | DEBUG    | routes | dashboard:362 | Sport breakdown: {'Run': 21, 'Ride': 1, 'Walk': 1}
+2026-03-23 17:28:19 | DEBUG    | routes | log_response:630 | <- GET /dashboard  HTTP 200  size=49400
+2026-03-23 17:28:19 | INFO     | werkzeug | _log:97 | 127.0.0.1 - - [23/Mar/2026 17:28:19] "GET /dashboard HTTP/1.1" 200 -
+2026-03-23 17:28:26 | DEBUG    | routes | log_request:619 | -> POST /api/generate-plan  ip=127.0.0.1  content-type=application/json  size=111
+2026-03-23 17:28:26 | INFO     | routes | generate_plan:390 | === /api/generate-plan ===
+2026-03-23 17:28:26 | DEBUG    | auth | maybe_refresh_token:169 | Access token still valid — expires in 20685 s
+2026-03-23 17:28:26 | INFO     | routes | generate_plan:400 | Plan params — goal='Improve 5K race time'  sport=Running  experience=intermediate  weeks=8  days/week=4
+2026-03-23 17:28:26 | INFO     | strava | generate_plan:406 | Fetching activities for prompt (since 2025-12-23)...
+2026-03-23 17:28:26 | DEBUG    | strava | strava_get:115 | GET https://www.strava.com/api/v3/athlete/activities  params={'after': 1766471306, 'per_page': 60}
+2026-03-23 17:28:28 | DEBUG    | strava | strava_get:124 | Response: HTTP 200  |  1930.4 ms  |  size=36470 bytes
+2026-03-23 17:28:28 | DEBUG    | strava | strava_get:134 | Rate limits — 15min: 3,5 used of 200,2000  |  daily: 3,5 used of 100,1000
+2026-03-23 17:28:28 | INFO     | strava | strava_get:143 |   OK /athlete/activities returned 23 items
+2026-03-23 17:28:28 | INFO     | strava | generate_plan:412 | Fetched 23 activities for plan context
+2026-03-23 17:28:28 | DEBUG    | strava | generate_plan:416 | Building activity summary for: Rishit Singh
+2026-03-23 17:28:28 | INFO     | strava | generate_plan:457 | Activity summary — avg_weekly_km=19.6  avg_hr=None bpm  avg_pace=4:54 min/km  sports=['Run', 'Ride', 'Walk']
+2026-03-23 17:28:28 | INFO     | strava | generate_plan:461 | Sample sizes — hr_readings=0  pace_samples=21  distinct_weeks=11
+2026-03-23 17:28:28 | DEBUG    | strava | generate_plan:465 | Sport totals detail: {
+  "Run": {
+    "count": 21,
+    "distance_km": 144.86,
+    "time_h": 12.239999999999998
+  },
+  "Ride": {
+    "count": 1,
+    "distance_km": 69.29,
+    "time_h": 3.51
+  },
+  "Walk": {
+    "count": 1,
+    "distance_km": 1.6,
+    "time_h": 0.33
+  }
+}
+2026-03-23 17:28:28 | DEBUG    | strava | generate_plan:469 | Weekly distance range: min=2.3 km  max=84.4 km  avg=19.6 km
+2026-03-23 17:28:28 | INFO     | llm | generate_plan:533 | Prompt built — system=409 chars  user=1905 chars  total=2314 chars  (~578 tokens est.)
+2026-03-23 17:28:28 | DEBUG    | llm | generate_plan:537 | --- USER PROMPT PREVIEW (first 600 chars) ---
+Design a personalised 8-week training plan for Rishit Singh.
+
+## Athlete Profile
+- Experience level: intermediate
+- Primary goal: Improve 5K race time
+- Target sport / discipline: Running
+- Training days per week: 4
+
+## Last 90 Days of Strava Activity Data
+Total activities: 23
+Average weekly volume: 19.6 km
+
+Sport breakdown:
+  * Run: 21 sessions, 144.9 km, 12.2 h
+  * Ride: 1 sessions, 69.3 km, 3.5 h
+  * Walk: 1 sessions, 1.6 km, 0.3 h
+
+Average running pace: 4:54 min/km
+Average heart rate: N/A
+
+10 most recent sessions:
+  * 2026-01-01 | Run | 21.3 km | 1h 50m
+  * 2026-01-10 | Run | 8.78 km | 48m
+---
+2026-03-23 17:28:28 | DEBUG    | routes | log_response:630 | <- POST /api/generate-plan  HTTP 200  size=None
+2026-03-23 17:28:28 | INFO     | llm | stream_plan:541 | Starting GLM stream — model=glm-4.5  max_tokens=4096  temperature=0.7
+2026-03-23 17:28:34 | ERROR    | llm | stream_plan:596 | Stream error after 5.42 s at chunk 0: [APIConnectionError] Connection error.
+2026-03-23 17:28:34 | INFO     | werkzeug | _log:97 | 127.0.0.1 - - [23/Mar/2026 17:28:34] "POST /api/generate-plan HTTP/1.1" 200 -
+2026-03-23 17:28:34 | INFO     | llm | stream_plan:604 | SSE stream closed for this request

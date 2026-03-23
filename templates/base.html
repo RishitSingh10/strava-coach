@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}StravaCoach — AI Training Plans{% endblock %}</title>
+
+  <!-- Google Fonts: Bebas Neue (display) + DM Sans (body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&display=swap" rel="stylesheet" />
+
+  <!-- Marked.js for Markdown rendering -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+
+  <style>
+    /* ── CSS Reset & Variables ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #09090e;
+      --bg-card:   #111118;
+      --bg-hover:  #17171f;
+      --border:    #22222e;
+      --border-hi: #33334a;
+      --orange:    #ff5a1f;
+      --orange-lo: rgba(255,90,31,.12);
+      --orange-md: rgba(255,90,31,.25);
+      --cyan:      #00d4ff;
+      --cyan-lo:   rgba(0,212,255,.10);
+      --green:     #22c55e;
+      --red:       #ef4444;
+      --text:      #e8e8f0;
+      --text-muted:#7a7a9a;
+      --text-dim:  #4a4a6a;
+      --radius:    10px;
+      --font-display: 'Bebas Neue', sans-serif;
+      --font-body:    'DM Sans', sans-serif;
+    }
+
+    html { font-size: 16px; scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-weight: 400;
+      line-height: 1.6;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Scrollbar ─────────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 3px; }
+
+    /* ── Utility ───────────────────────────────────────────────────── */
+    .hidden   { display: none !important; }
+    .sr-only  { position:absolute; width:1px; height:1px; clip:rect(0,0,0,0); overflow:hidden; }
+
+    /* ── Navbar ────────────────────────────────────────────────────── */
+    .navbar {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; height: 60px;
+      background: rgba(9,9,14,.88);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .navbar-brand {
+      font-family: var(--font-display);
+      font-size: 1.55rem; letter-spacing: .05em;
+      color: var(--text); text-decoration: none;
+    }
+    .navbar-brand span { color: var(--orange); }
+    .navbar-actions { display: flex; gap: .75rem; align-items: center; }
+
+    /* ── Buttons ───────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: .5rem;
+      padding: .55rem 1.25rem; border-radius: var(--radius);
+      font-family: var(--font-body); font-size: .875rem; font-weight: 600;
+      cursor: pointer; border: none; text-decoration: none;
+      transition: all .18s ease; user-select: none;
+    }
+    .btn-primary {
+      background: var(--orange); color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.12); transform: translateY(-1px); }
+    .btn-outline {
+      background: transparent; color: var(--text);
+      border: 1px solid var(--border-hi);
+    }
+    .btn-outline:hover { background: var(--bg-hover); border-color: var(--orange); color: var(--orange); }
+    .btn-ghost {
+      background: transparent; color: var(--text-muted);
+      border: 1px solid transparent;
+    }
+    .btn-ghost:hover { color: var(--text); background: var(--bg-hover); }
+    .btn-sm { padding: .38rem .9rem; font-size: .8rem; }
+    .btn-lg { padding: .8rem 2rem; font-size: 1rem; border-radius: 12px; }
+    .btn-strava {
+      background: #FC4C02; color: #fff;
+      padding: .75rem 1.75rem; border-radius: 10px;
+      font-size: 1rem; font-weight: 600;
+    }
+    .btn-strava:hover { filter: brightness(1.1); transform: translateY(-2px); }
+    .btn-strava svg { width: 20px; height: 20px; }
+
+    /* ── Cards ─────────────────────────────────────────────────────── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+    .card-title {
+      font-family: var(--font-display); font-size: 1.1rem;
+      letter-spacing: .04em; color: var(--text);
+    }
+
+    /* ── Flash messages ────────────────────────────────────────────── */
+    .flash-error {
+      background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.35);
+      color: #fca5a5; padding: .75rem 1rem; border-radius: var(--radius);
+      margin: 1rem 2rem; font-size: .875rem;
+    }
+
+    /* ── Main content wrapper ──────────────────────────────────────── */
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 1.5rem; }
+
+    /* ── Fade-in animation ─────────────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp .45s ease both; }
+    .delay-1 { animation-delay: .08s; }
+    .delay-2 { animation-delay: .16s; }
+    .delay-3 { animation-delay: .24s; }
+    .delay-4 { animation-delay: .32s; }
+    .delay-5 { animation-delay: .40s; }
+  </style>
+
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <a href="{{ url_for('index') }}" class="navbar-brand">
+      STRAVA<span>COACH</span>
+    </a>
+    <div class="navbar-actions">
+      {% if session.get('access_token') %}
+        {% set ath = session.get('athlete', {}) %}
+        <span style="font-size:.85rem;color:var(--text-muted);">
+          {{ ath.get('firstname','') }} {{ ath.get('lastname','') }}
+        </span>
+        <a href="{{ url_for('auth_logout') }}" class="btn btn-ghost btn-sm">Sign out</a>
+      {% endif %}
+    </div>
+  </nav>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="flash-{{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>
